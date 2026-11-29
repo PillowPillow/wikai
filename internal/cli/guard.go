@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"strings"
 
 	"github.com/PillowPillow/wikai/internal/config"
 	"github.com/PillowPillow/wikai/internal/exit"
@@ -45,15 +46,26 @@ func newGuardHook(env Env) *cobra.Command {
 				ev.Cwd = start
 			}
 			project, _ := config.Find(start)
+			var unloaded []string
 			for _, file := range guard.Bases(ev, project) {
 				cfg, err := config.Load(file)
 				if err != nil {
-					return err
+					// A broken wikai.yaml must not block every agent write, but the guard's own files stay protected so it cannot be switched off for good.
+					unloaded = append(unloaded, err.Error())
+					cfg = &config.Config{Protected: []string{"wikai.yaml", ".claude"}}
 				}
 				if deny := guard.Hook(cfg, filepath.Dir(file), ev); deny != "" {
 					fmt.Fprintln(env.Stderr, deny)
 					return errDenied
 				}
+			}
+			if len(unloaded) > 0 {
+				msg := "wikai guard is off for this write: " + strings.Join(unloaded, "; ") + ". Fix wikai.yaml."
+				out, err := json.Marshal(map[string]string{"systemMessage": msg})
+				if err != nil {
+					return err
+				}
+				fmt.Fprintln(env.Stdout, string(out))
 			}
 			return nil
 		},
