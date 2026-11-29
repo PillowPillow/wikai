@@ -2,6 +2,7 @@ package wiki
 
 import (
 	"cmp"
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -221,6 +222,10 @@ func (b *Base) loadFiles() error {
 	}
 	return filepath.WalkDir(b.Boundary, func(disk string, d fs.DirEntry, err error) error {
 		if err != nil {
+			// A folder the process may not read (a sandbox denying .obsidian) holds no link target, as Python's rglob skips it.
+			if errors.Is(err, fs.ErrPermission) && d != nil && d.IsDir() && disk != b.Boundary {
+				return filepath.SkipDir
+			}
 			return err
 		}
 		if d.Name() == ".git" {
