@@ -49,8 +49,6 @@ func editEvent(file, cwd string) string {
 func TestHookCLI(t *testing.T) {
 	vault := guardVault(t)
 	elsewhere := t.TempDir()
-	broken := t.TempDir()
-	testrepo.Write(t, broken, map[string]string{"wikai.yaml": "colour: blue\n"})
 	claude := filepath.Join(vault, "CLAUDE.md")
 	cases := []struct {
 		name, dir, stdin string
@@ -87,7 +85,7 @@ func TestHookCLILetsTheWriteThroughWhenWikaiYamlDoesNotLoad(t *testing.T) {
 	broken := t.TempDir()
 	testrepo.Write(t, broken, map[string]string{"wikai.yaml": "version: 1\ncolour: blue\n"})
 	vault := guardVault(t)
-	testrepo.Write(t, vault, map[string]string{"sub/wikai.yaml": "version: [\n"})
+	testrepo.Write(t, vault, map[string]string{"10-raw/web/wikai.yaml": "version: [\n"})
 	cases := []struct {
 		name, project, file string
 		code                int
@@ -95,7 +93,8 @@ func TestHookCLILetsTheWriteThroughWhenWikaiYamlDoesNotLoad(t *testing.T) {
 	}{
 		{"unknown key", broken, filepath.Join(broken, "x.md"), 0, "", "field colour not found"},
 		{"outside the broken base", broken, filepath.Join(t.TempDir(), "y.md"), 0, "", "field colour not found"},
-		{"a sound base on the path still denies", filepath.Join(vault, "sub"), filepath.Join(vault, "CLAUDE.md"), 2, "CLAUDE.md: protected path, propose the change to the human\n", ""},
+		{"a sound base above the broken one still denies", filepath.Join(vault, "10-raw", "web"), filepath.Join(vault, "10-raw", "web", "a.md"), 2, "10-raw/web/a.md: frozen file, existing files are never modified\n", ""},
+		{"the .git rule still holds", broken, filepath.Join(broken, ".git", "config"), 2, ".git/config: protected path, propose the change to the human\n", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

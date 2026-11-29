@@ -138,7 +138,7 @@ Les vrais points à trancher. Chaque ligne donne le choix retenu, puis l'alterna
 
 ### Gardes
 
-- **B16.** Le hook de garde refuse l'écriture quand le wikai.yaml de la base est invalide ou que l'événement envoyé par Claude Code est illisible. *(plan · tâche 14)* — _Jamais discuté_
+- **B16.** Le hook de garde refuse l'écriture quand l'événement envoyé par Claude Code est illisible. Quand le wikai.yaml d'une base est invalide, il n'applique pour cette base que la règle .git et avertit l'utilisateur. *(plan · tâche 14)* — _Jamais discuté_
   - Conséquence : Une faute de frappe dans wikai.yaml bloque toutes les écritures de l'agent dans la base jusqu'à sa correction.
   - Sinon : Le hook laisse passer quand il ne peut pas décider : une config cassée ne bloque jamais l'agent, mais ne protège plus rien.
   - **Réponse : Choix retenu**
