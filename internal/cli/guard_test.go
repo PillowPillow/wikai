@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -66,7 +67,6 @@ func TestHookCLI(t *testing.T) {
 		{"trailing garbage", vault, editEvent(claude, vault) + "x", nil, 2, "error: "},
 		{"wrong field type", vault, `{"tool_input":{"file_path":3}}`, nil, 2, "error: "},
 		{"no wikai.yaml", elsewhere, editEvent(filepath.Join(elsewhere, "CLAUDE.md"), elsewhere), nil, 0, ""},
-		{"invalid wikai.yaml", broken, editEvent(filepath.Join(broken, "x.md"), broken), nil, 2, "error: "},
 		{"project dir", elsewhere, editEvent(claude, elsewhere), map[string]string{"CLAUDE_PROJECT_DIR": vault}, 2, "CLAUDE.md: protected path, propose the change to the human\n"},
 		{"event cwd", elsewhere, editEvent(claude, vault), nil, 2, "CLAUDE.md: protected"},
 		{"no cwd uses the start folder", vault, `{"tool_name":"Edit","tool_input":{"file_path":"CLAUDE.md"}}`, nil, 2, "CLAUDE.md: protected"},
@@ -78,6 +78,47 @@ func TestHookCLI(t *testing.T) {
 			exact := strings.HasSuffix(c.errOut, "\n") && errOut != c.errOut
 			if code != c.code || out != "" || exact || !strings.HasPrefix(errOut, c.errOut) || (c.errOut == "") != (errOut == "") {
 				t.Fatalf("code=%d out=%q err=%q", code, out, errOut)
+			}
+		})
+	}
+}
+
+func TestHookCLILetsTheWriteThroughWhenWikaiYamlDoesNotLoad(t *testing.T) {
+	broken := t.TempDir()
+	testrepo.Write(t, broken, map[string]string{"wikai.yaml": "version: 1\ncolour: blue\n"})
+	vault := guardVault(t)
+	testrepo.Write(t, vault, map[string]string{"sub/wikai.yaml": "version: [\n"})
+	cases := []struct {
+		name, project, file string
+		code                int
+		errOut, warn        string
+	}{
+		{"unknown key", broken, filepath.Join(broken, "x.md"), 0, "", "field colour not found"},
+		{"outside the broken base", broken, filepath.Join(t.TempDir(), "y.md"), 0, "", "field colour not found"},
+		{"a sound base on the path still denies", filepath.Join(vault, "sub"), filepath.Join(vault, "CLAUDE.md"), 2, "CLAUDE.md: protected path, propose the change to the human\n", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			code, out, errOut := runHook(t, c.project, editEvent(c.file, c.project), map[string]string{"CLAUDE_PROJECT_DIR": c.project})
+			if code != c.code || errOut != c.errOut {
+				t.Fatalf("code=%d out=%q err=%q", code, out, errOut)
+			}
+			if c.warn == "" {
+				if out != "" {
+					t.Fatalf("out=%q", out)
+				}
+				return
+			}
+			var msg struct {
+				SystemMessage string `json:"systemMessage"`
+			}
+			if err := json.Unmarshal([]byte(out), &msg); err != nil {
+				t.Fatalf("stdout is not one JSON object: %q", out)
+			}
+			for _, want := range []string{"wikai guard is off", "wikai.yaml", c.warn} {
+				if !strings.Contains(msg.SystemMessage, want) {
+					t.Fatalf("systemMessage %q lacks %q", msg.SystemMessage, want)
+				}
 			}
 		})
 	}
@@ -161,5 +202,10 @@ func TestCommitCLIUsage(t *testing.T) {
 	code, _, errOut := run(t, t.TempDir(), "guard", "commit", "--staged")
 	if code != 2 || !strings.Contains(errOut, "no wikai.yaml") {
 		t.Fatalf("code=%d err=%q", code, errOut)
+	}
+	broken := testrepo.New(t, map[string]string{"wikai.yaml": "version: 1\ncolour: blue\n"})
+	code, _, errOut = run(t, broken, "guard", "commit", "--staged")
+	if code != 2 || !strings.Contains(errOut, "field colour not found") {
+		t.Fatalf("a commit with a broken wikai.yaml must be refused: code=%d err=%q", code, errOut)
 	}
 }
