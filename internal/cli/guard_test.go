@@ -95,6 +95,8 @@ func TestHookCLILetsTheWriteThroughWhenWikaiYamlDoesNotLoad(t *testing.T) {
 		{"outside the broken base", broken, filepath.Join(t.TempDir(), "y.md"), 0, "", "field colour not found"},
 		{"a sound base above the broken one still denies", filepath.Join(vault, "10-raw", "web"), filepath.Join(vault, "10-raw", "web", "a.md"), 2, "10-raw/web/a.md: frozen file, existing files are never modified\n", ""},
 		{"the .git rule still holds", broken, filepath.Join(broken, ".git", "config"), 2, ".git/config: protected path, propose the change to the human\n", ""},
+		{"the broken wikai.yaml stays protected", broken, filepath.Join(broken, "wikai.yaml"), 2, "wikai.yaml: protected path, propose the change to the human\n", ""},
+		{"the .claude folder stays protected", broken, filepath.Join(broken, ".claude", "settings.json"), 2, ".claude/settings.json: protected path, propose the change to the human\n", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

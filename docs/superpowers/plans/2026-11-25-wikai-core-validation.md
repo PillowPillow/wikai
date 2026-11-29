@@ -138,9 +138,9 @@ Les vrais points à trancher. Chaque ligne donne le choix retenu, puis l'alterna
 
 ### Gardes
 
-- **B16.** Le hook de garde refuse l'écriture quand l'événement envoyé par Claude Code est illisible. Quand le wikai.yaml d'une base est invalide, il n'applique pour cette base que la règle .git et avertit l'utilisateur. *(plan · tâche 14)* — _Jamais discuté_
-  - Conséquence : Une faute de frappe dans wikai.yaml bloque toutes les écritures de l'agent dans la base jusqu'à sa correction.
-  - Sinon : Le hook laisse passer quand il ne peut pas décider : une config cassée ne bloque jamais l'agent, mais ne protège plus rien.
+- **B16.** Le hook de garde refuse l'écriture quand l'événement envoyé par Claude Code est illisible. Quand le wikai.yaml d'une base est invalide, il n'applique pour cette base que la règle .git, protège son wikai.yaml et .claude, et avertit l'utilisateur. *(plan · tâche 14 ; révisé le 2026-11-29)* — _Jamais discuté_
+  - Conséquence : Une faute de frappe dans wikai.yaml ne bloque plus l'agent, mais tant qu'elle reste, ses chemins protected, frozen et append_only ne sont plus gardés par le hook, sauf wikai.yaml et .claude ; « wikai guard commit » refuse toujours.
+  - Sinon : Le hook refuse toute écriture quand un wikai.yaml est invalide : une faute de frappe bloque toutes les écritures de l'agent jusqu'à sa correction.
   - **Réponse : Choix retenu**
 - **B26.** Le hook de garde applique les règles de chaque base au-dessus du fichier visé (chemin résolu et chemin écrit) et de la base du projet Claude Code ; il refuse dès qu'une base refuse. Il laisse passer l'écriture quand aucune base ne contient le fichier. *(plan · tâche 14 ; révisé le 2026-11-26)*
   - Conséquence : Le même hook peut être installé au niveau global : il garde aussi une base voisine ou imbriquée, et un wikai.yaml imbriqué ne masque pas les règles de la base qui le contient.

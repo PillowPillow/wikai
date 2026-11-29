@@ -52,7 +52,7 @@
 1. A page with a BOM or CRLF line ends: the frontmatter is still found and parsed. (Task 3)
 2. A page that is not UTF-8, or whose frontmatter is valid YAML but not a mapping: one `frontmatter` finding, no crash. (Tasks 3, 4)
 3. A file name with spaces, accents, or NFD composition (macOS): git output is read without quoting, and a wikilink written in NFC resolves to the NFD file. (Tasks 4, 6)
-4. `guard hook` with malformed stdin, or with a target reached through a symlink: it refuses (exit 2). With an invalid `wikai.yaml` it applies only the `.git` rule for that base and warns through `systemMessage`; with no `wikai.yaml` at all it allows (exit 0). (Task 14)
+4. `guard hook` with malformed stdin, or with a target reached through a symlink: it refuses (exit 2). With an invalid `wikai.yaml` it applies only the `.git` rule for that base, protects its `wikai.yaml` and `.claude`, and warns through `systemMessage`; with no `wikai.yaml` at all it allows (exit 0). (Task 14)
 5. `new page` or `move` with a title or target that leaves its folder (`a/b`, `../x`), or run from a subfolder of the base: refused with nothing written, and path arguments resolve from the current folder. (Tasks 10, 12)
 
 ## File Structure

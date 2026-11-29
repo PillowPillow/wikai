@@ -50,9 +50,9 @@ func newGuardHook(env Env) *cobra.Command {
 			for _, file := range guard.Bases(ev, project) {
 				cfg, err := config.Load(file)
 				if err != nil {
-					// A broken wikai.yaml must not block every agent write; the built-in .git rule still holds and the commit guard still refuses.
+					// A broken wikai.yaml must not block every agent write, but the guard's own files stay protected so it cannot be switched off for good.
 					unloaded = append(unloaded, err.Error())
-					cfg = &config.Config{}
+					cfg = &config.Config{Protected: []string{"wikai.yaml", ".claude"}}
 				}
 				if deny := guard.Hook(cfg, filepath.Dir(file), ev); deny != "" {
 					fmt.Fprintln(env.Stderr, deny)
