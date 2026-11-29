@@ -212,16 +212,29 @@ func TestRel(t *testing.T) {
 func TestLoadVaultSkipsAFolderItCannotRead(t *testing.T) {
 	dir := t.TempDir()
 	testrepo.Write(t, dir, map[string]string{
-		".obsidian/app.json": "{}",
-		"20-wiki/a/Note.md":  "# Note\n",
+		"_meta/locked/a.md": "a",
+		"20-wiki/a/Note.md": "# Note\n",
 	})
-	locked := filepath.Join(dir, ".obsidian")
+	locked := filepath.Join(dir, "_meta", "locked")
 	if err := os.Chmod(locked, 0); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
 	b := loadBase(t, dir, "brain.yaml")
-	if !b.Files["20-wiki/a/Note.md"] || b.Files[".obsidian/app.json"] {
+	if !b.Files["20-wiki/a/Note.md"] || b.Files["_meta/locked/a.md"] {
+		t.Fatalf("files=%v", b.Files)
+	}
+}
+
+func TestLoadVaultKeepsDotFoldersOutOfLinkTargets(t *testing.T) {
+	dir := t.TempDir()
+	testrepo.Write(t, dir, map[string]string{
+		".trash/Gone.md":     "# Gone\n",
+		".obsidian/app.json": "{}",
+		"20-wiki/a/Note.md":  "# Note\n",
+	})
+	b := loadBase(t, dir, "brain.yaml")
+	if !b.Files["20-wiki/a/Note.md"] || b.Files[".trash/Gone.md"] || b.Files[".obsidian/app.json"] {
 		t.Fatalf("files=%v", b.Files)
 	}
 }

@@ -54,3 +54,32 @@ func TestTemplatesSkipsIgnoredSkeletonsAndGitFolders(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestTemplatesSearchesOnlyTheFrontmatterOfAFrozenExceptPath(t *testing.T) {
+	cfg, err := config.Load(filepath.Join("..", "config", "testdata", "brain.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for f, s := range map[string]string{
+		"10-raw/zotero/@body.md": "---\ntype: source\n---\nA quote: {{title}} and <% tp %>\n",
+		"10-raw/zotero/@meta.md": "---\ntype: source\nnote: \"{{x}}\"\n---\nbody\n",
+	} {
+		p := filepath.Join(dir, filepath.FromSlash(f))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, err := wiki.Load(dir, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := Templates(b)
+	want := []wiki.Finding{{Check: "templates", Path: "10-raw/zotero/@meta.md", Message: "template marker left: {{"}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %+v", got)
+	}
+}
