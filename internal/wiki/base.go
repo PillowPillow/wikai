@@ -2,6 +2,7 @@ package wiki
 
 import (
 	"cmp"
+	"errors"
 	"io/fs"
 	"os"
 	"path"
@@ -30,6 +31,8 @@ type Page struct {
 	Type                      string
 	Folder                    string
 	Frozen, Unchecked         bool
+	// UnderFrozen is true under a frozen path, its except folders included: they still hold raw sources.
+	UnderFrozen bool
 }
 
 type Doc struct {
@@ -106,6 +109,15 @@ func newLayout(cfg *config.Config) *layout {
 		}
 	}
 	return l
+}
+
+func (l *layout) underFrozen(p string) bool {
+	for _, f := range l.frozen {
+		if config.Under(p, f.dir) {
+			return true
+		}
+	}
+	return false
 }
 
 func (l *layout) frozenAt(p string) *frozenPath {
@@ -194,7 +206,7 @@ func (b *Base) add(l *layout, disk, p string) error {
 	}
 	meta, raw, body, metaErr := ParseFrontmatter(text)
 	page := &Page{Path: p, Text: text, Body: body, RawMeta: raw, Meta: meta, MetaErr: metaErr,
-		Folder: folder, Frozen: frozen != nil, Unchecked: config.UnderAny(p, l.unchecked)}
+		Folder: folder, Frozen: frozen != nil, UnderFrozen: l.underFrozen(p), Unchecked: config.UnderAny(p, l.unchecked)}
 	page.Type, _ = meta["type"].(string)
 	if b.Cfg.Title == "filename" {
 		page.Title = strings.TrimSuffix(path.Base(p), ".md")
@@ -221,7 +233,15 @@ func (b *Base) loadFiles() error {
 	}
 	return filepath.WalkDir(b.Boundary, func(disk string, d fs.DirEntry, err error) error {
 		if err != nil {
+			// A folder the process may not read, such as one a sandbox denies, holds no link target.
+			if errors.Is(err, fs.ErrPermission) && d != nil && d.IsDir() && disk != b.Boundary {
+				return filepath.SkipDir
+			}
 			return err
+		}
+		// Obsidian indexes no dot-folder (.obsidian, .trash), so a wikilink never resolves into one.
+		if d.IsDir() && disk != b.Boundary && b.Cfg.Links == "wikilink" && strings.HasPrefix(d.Name(), ".") {
+			return filepath.SkipDir
 		}
 		if d.Name() == ".git" {
 			if d.IsDir() {

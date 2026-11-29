@@ -60,7 +60,7 @@ func TestManifestCLI(t *testing.T) {
 		t.Fatalf("file=%q err=%v", data, err)
 	}
 
-	code, out2, errOut := run(t, dir, "manifest", "append", "10-raw/n.md", "--status", "integrated", "--pages", "A,B", "--note", "ok")
+	code, out2, errOut := run(t, dir, "manifest", "append", "10-raw/n.md", "--status", "integrated", "--pages", "A", "--pages", "B", "--note", "ok")
 	if code != 0 || errOut != "" || !strings.Contains(out2, `"pages":["A","B"]`) {
 		t.Fatalf("code=%d out=%q err=%q", code, out2, errOut)
 	}
@@ -106,5 +106,13 @@ func TestManifestCLINoBlock(t *testing.T) {
 	code, _, _ := run(t, dir, "manifest", "append", "10-raw/n.md", "--status", "integrated")
 	if code != 2 {
 		t.Fatalf("append code=%d", code)
+	}
+}
+
+func TestManifestAppendKeepsCommasInPageNames(t *testing.T) {
+	dir := manifestHome(t, manifestYAML)
+	code, out, errOut := run(t, dir, "manifest", "append", "10-raw/n.md", "--status", "integrated", "--pages", "Résumé - A, B", "--pages", "L'outil")
+	if code != 0 || errOut != "" || !strings.Contains(out, `"pages":["Résumé - A, B","L'outil"]`) {
+		t.Fatalf("code=%d out=%q err=%q", code, out, errOut)
 	}
 }

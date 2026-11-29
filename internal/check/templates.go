@@ -20,7 +20,7 @@ func Templates(b *wiki.Base) []wiki.Finding {
 	}
 	for _, p := range b.Pages {
 		text := p.RawMeta
-		if !p.Frozen {
+		if !p.UnderFrozen {
 			var body strings.Builder
 			for _, l := range wiki.OutsideCode(p.Body) {
 				body.WriteString(l.Text)

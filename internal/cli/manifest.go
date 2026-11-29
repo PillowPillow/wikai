@@ -122,7 +122,7 @@ func newManifest(env Env) *cobra.Command {
 		},
 	}
 	appendCmd.Flags().StringVar(&status, "status", "", "status of the note")
-	appendCmd.Flags().StringSliceVar(&pages, "pages", nil, "pages written from the note, repeated or comma-separated")
+	appendCmd.Flags().StringArrayVar(&pages, "pages", nil, "page written from the note; repeat the flag for each page")
 	appendCmd.Flags().StringVar(&note, "note", "", "free note")
 	cmd.AddCommand(appendCmd)
 	return cmd
